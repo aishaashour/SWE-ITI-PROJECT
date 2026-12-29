@@ -21,7 +21,8 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-gym}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-gym}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-gym}
-      JWT_SECRET: ${JWT_SECRET:-}
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
+      JWT_SECRET: ${JWT_SECRET:-CQPXWHZAZfNLEocpxpKZgXTnYekQ4nOXXwXZXhqUrcg=}
     ports:
       - "8080:8080"
     depends_on:
