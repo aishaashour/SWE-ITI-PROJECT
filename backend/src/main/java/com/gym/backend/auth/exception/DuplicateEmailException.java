@@ -1,6 +1,7 @@
 package com.gym.backend.auth.exception;
 
-public class DuplicateEmailException extends RuntimeException {
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
     public DuplicateEmailException() {
         super("An account with the same email already exists");

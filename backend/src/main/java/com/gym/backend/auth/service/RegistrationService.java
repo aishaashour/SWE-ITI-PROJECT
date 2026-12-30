@@ -10,10 +10,8 @@ import com.gym.backend.user.Role;
 import com.gym.backend.user.User;
 import com.gym.backend.user.UserRepository;
 import java.util.Locale;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class RegistrationService {
@@ -26,9 +24,8 @@ public class RegistrationService {
         this.passwordEncoder = passwordEncoder;
     }
 
-    @Transactional
     public RegisterResponse register(RegisterRequest request) {
-        String normalizedEmail = normalizeEmail(request.email());
+        String email = request.email().toLowerCase(Locale.ROOT);
 
         if (userRepository.existsByEmail(normalizedEmail)) {
             throw new DuplicateEmailException();
@@ -51,15 +48,15 @@ public class RegistrationService {
         }
     }
 
-    private User createUserForRole(RegisterRequest request, String normalizedEmail, String passwordHash) {
-        String fullName = request.fullName().trim();
-        String phone = request.phone().trim();
+    private User createUserForRole(RegisterRequest request, String email, String passwordHash) {
+        String fullName = request.fullName();
+        String phone = request.phone();
         Role role = request.role();
 
         return switch (role) {
-            case CLIENT -> new Client(fullName, normalizedEmail, passwordHash, phone);
-            case COACH -> new Coach(fullName, normalizedEmail, passwordHash, phone);
-            case ADMIN -> new Administrator(fullName, normalizedEmail, passwordHash, phone);
+            case CLIENT -> new Client(fullName, email, passwordHash, phone);
+            case COACH -> new Coach(fullName, email, passwordHash, phone);
+            case ADMIN -> new Administrator(fullName, email, passwordHash, phone);
         };
     }
 
@@ -72,9 +69,5 @@ public class RegistrationService {
                 user.getRole(),
                 user.getStatus()
         );
-    }
-
-    private String normalizeEmail(String email) {
-        return email.strip().toLowerCase(Locale.ROOT);
     }
 }
