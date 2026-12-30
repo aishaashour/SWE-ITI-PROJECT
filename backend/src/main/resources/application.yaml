@@ -9,6 +9,8 @@ spring:
   flyway:
     # A dev database keeps the seed in its history when started without the dev profile.
     ignore-migration-patterns: "repeatable:missing"
+  mvc:
+    log-resolved-exception: false   # devtools turns it on, and it can log rejected passwords
   jpa:
     hibernate:
       ddl-auto: validate   # Flyway owns the schema

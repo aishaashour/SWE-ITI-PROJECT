@@ -30,19 +30,24 @@ public class RegistrationService {
     public RegisterResponse register(RegisterRequest request) {
         String normalizedEmail = normalizeEmail(request.email());
 
-        if (userRepository.existsByEmailIgnoreCase(normalizedEmail)) {
-            throw new DuplicateEmailException(normalizedEmail);
+        if (userRepository.existsByEmail(normalizedEmail)) {
+            throw new DuplicateEmailException();
         }
 
         String passwordHash = passwordEncoder.encode(request.password());
         User user = createUserForRole(request, normalizedEmail, passwordHash);
 
+        // the next try catch block tries to handle race condition where 2 users registered with the same email
+        // at the same time so when trying to save in the database it throws DataIntegrationViolationException
+        // because now column email is not unique so we handle that exception using the following block
+        // by Ahmed Elzamly
         try {
             User saved = userRepository.saveAndFlush(user);
             return toResponse(saved);
         } catch (DataIntegrityViolationException ex) {
             // Handles the race where two requests pass the existence check at the same time.
-            throw new DuplicateEmailException(normalizedEmail);
+            // which means this throw is correct ya Uncle Wezza
+            throw new DuplicateEmailException();
         }
     }
 
