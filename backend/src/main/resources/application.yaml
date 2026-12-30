@@ -18,3 +18,6 @@ app:
   jwt:
     secret: ${JWT_SECRET}
     expiration: 1h
+  password-reset:
+    base-url: ${APP_PASSWORD_RESET_BASE_URL:http://localhost:8080/reset-password}
+    expiration: 30m
