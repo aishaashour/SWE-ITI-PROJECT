@@ -87,6 +87,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     public ResponseEntity<ApiError> handleDataIntegrity(DataIntegrityViolationException ex, HttpServletRequest request) {
         // Safety net for race conditions (e.g. concurrent registrations with same email).
         return build(HttpStatus.CONFLICT, "A conflicting value already exists", request);
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Object> handleUnexpected(Exception ex, WebRequest request) {
         return respond(ex, HttpStatus.INTERNAL_SERVER_ERROR, "An unexpected error occurred", request);

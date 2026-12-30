@@ -10,8 +10,11 @@ import com.gym.backend.user.Role;
 import com.gym.backend.user.User;
 import com.gym.backend.user.UserRepository;
 import java.util.Locale;
+
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class RegistrationService {
@@ -23,9 +26,9 @@ public class RegistrationService {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
     }
-
+    @Transactional
     public RegisterResponse register(RegisterRequest request) {
-        String email = request.email().toLowerCase(Locale.ROOT);
+        String normalizedEmail = request.email().toLowerCase(Locale.ROOT);
 
         if (userRepository.existsByEmail(normalizedEmail)) {
             throw new DuplicateEmailException();
