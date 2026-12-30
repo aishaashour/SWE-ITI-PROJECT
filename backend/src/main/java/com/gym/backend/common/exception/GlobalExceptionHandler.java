@@ -1,6 +1,10 @@
 package com.gym.backend.common.exception;
 
-import com.gym.backend.auth.exception.*;
+import com.gym.backend.auth.exception.DuplicateEmailException;
+import com.gym.backend.auth.exception.EmailNotFoundException;
+import com.gym.backend.auth.exception.InvalidCredentialsException;
+import com.gym.backend.auth.exception.InvalidCurrentPasswordException;
+import com.gym.backend.auth.exception.InvalidPasswordResetTokenException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import java.time.Instant;
@@ -49,6 +53,11 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.CONFLICT, ex.getMessage(), request);
     }
 
+    @ExceptionHandler(EmailNotFoundException.class)
+    public ResponseEntity<ApiError> handleEmailNotFound(EmailNotFoundException ex, HttpServletRequest request) {
+        return build(HttpStatus.BAD_REQUEST, ex.getMessage(), request);
+    }
+
     @ExceptionHandler(InvalidCredentialsException.class)
     public ResponseEntity<ApiError> handleInvalidCredentials(InvalidCredentialsException ex, HttpServletRequest request) {
         return build(HttpStatus.UNAUTHORIZED, ex.getMessage(), request);
@@ -58,10 +67,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiError> handleInvalidCurrentPassword(InvalidCurrentPasswordException ex, HttpServletRequest request) {
         return build(HttpStatus.BAD_REQUEST, ex.getMessage(), request);
     }
-    @ExceptionHandler(SameNewPasswordException.class)
-    public ResponseEntity<ApiError> handleInvalidCurrentPassword(SameNewPasswordException ex, HttpServletRequest request) {
-        return build(HttpStatus.BAD_REQUEST, ex.getMessage(), request);
-    }
+
     @ExceptionHandler(InvalidPasswordResetTokenException.class)
     public ResponseEntity<ApiError> handleInvalidResetToken(InvalidPasswordResetTokenException ex, HttpServletRequest request) {
         return build(HttpStatus.BAD_REQUEST, ex.getMessage(), request);
