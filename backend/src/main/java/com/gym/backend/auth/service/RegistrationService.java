@@ -10,8 +10,11 @@ import com.gym.backend.user.Role;
 import com.gym.backend.user.User;
 import com.gym.backend.user.UserRepository;
 import java.util.Locale;
+
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class RegistrationService {
@@ -23,17 +26,29 @@ public class RegistrationService {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
     }
-
+    @Transactional
     public RegisterResponse register(RegisterRequest request) {
-        String email = request.email().toLowerCase(Locale.ROOT);
+        String normalizedEmail = request.email().toLowerCase(Locale.ROOT);
 
-        if (userRepository.existsByEmail(email)) {
+        if (userRepository.existsByEmail(normalizedEmail)) {
             throw new DuplicateEmailException();
         }
 
         String passwordHash = passwordEncoder.encode(request.password());
-        User user = createUserForRole(request, email, passwordHash);
-        return toResponse(userRepository.save(user));
+        User user = createUserForRole(request, normalizedEmail, passwordHash);
+
+        // the next try catch block tries to handle race condition where 2 users registered with the same email
+        // at the same time so when trying to save in the database it throws DataIntegrationViolationException
+        // because now column email is not unique so we handle that exception using the following block
+        // by Ahmed Elzamly
+        try {
+            User saved = userRepository.saveAndFlush(user);
+            return toResponse(saved);
+        } catch (DataIntegrityViolationException ex) {
+            // Handles the race where two requests pass the existence check at the same time.
+            // which means this throw is correct ya Uncle Wezza
+            throw new DuplicateEmailException();
+        }
     }
 
     private User createUserForRole(RegisterRequest request, String email, String passwordHash) {

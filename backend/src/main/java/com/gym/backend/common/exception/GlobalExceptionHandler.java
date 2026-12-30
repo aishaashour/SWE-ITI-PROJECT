@@ -1,12 +1,7 @@
 package com.gym.backend.common.exception;
 
-import com.gym.backend.auth.exception.DuplicateEmailException;
-import com.gym.backend.auth.exception.InvalidCredentialsException;
-import com.gym.backend.auth.exception.InvalidCurrentPasswordException;
-import com.gym.backend.auth.exception.InvalidPasswordResetTokenException;
-import jakarta.servlet.http.HttpServletRequest;
+import com.gym.backend.auth.exception.*;
 import jakarta.validation.ConstraintViolationException;
-import java.time.Instant;
 import java.sql.SQLException;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -40,11 +35,53 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         Map<String, String> fieldErrors = ex.getBindingResult().getFieldErrors().stream()
                 .collect(Collectors.toMap(
                         FieldError::getField,
-                        FieldError::getDefaultMessage,
+                        fieldError -> fieldError.getDefaultMessage() != null ? fieldError.getDefaultMessage() : "Invalid value",
                         (first, second) -> first + "; " + second,
                         LinkedHashMap::new));
         ApiError body = ApiError.of(status, "Request validation failed", path(request), fieldErrors);
         return handleExceptionInternal(ex, body, headers, status, request);
+    }
+
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ResponseEntity<Object> handleConstraintViolation(ConstraintViolationException ex, WebRequest request) {
+        Map<String, String> fieldErrors = ex.getConstraintViolations().stream()
+                .collect(Collectors.toMap(
+                        violation -> violation.getPropertyPath().toString(),
+                        violation -> violation.getMessage(),
+                        (first, second) -> first + "; " + second,
+                        LinkedHashMap::new));
+        ApiError body = ApiError.of(HttpStatus.BAD_REQUEST, "Request validation failed", path(request), fieldErrors);
+        return handleExceptionInternal(ex, body, new HttpHeaders(), HttpStatus.BAD_REQUEST, request);
+    }
+
+    @ExceptionHandler(DuplicateEmailException.class)
+    public ResponseEntity<Object> handleDuplicateEmail(DuplicateEmailException ex, WebRequest request) {
+        return respond(ex, HttpStatus.CONFLICT, ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(EmailNotFoundException.class)
+    public ResponseEntity<Object> handleEmailNotFound(EmailNotFoundException ex, WebRequest request) {
+        return respond(ex, HttpStatus.BAD_REQUEST, ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(InvalidCredentialsException.class)
+    public ResponseEntity<Object> handleInvalidCredentials(InvalidCredentialsException ex, WebRequest request) {
+        return respond(ex, HttpStatus.UNAUTHORIZED, ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(InvalidCurrentPasswordException.class)
+    public ResponseEntity<Object> handleInvalidCurrentPassword(InvalidCurrentPasswordException ex, WebRequest request) {
+        return respond(ex, HttpStatus.BAD_REQUEST, ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(SameNewPasswordException.class)
+    public ResponseEntity<Object> handleSameNewPassword(SameNewPasswordException ex, WebRequest request) {
+        return respond(ex, HttpStatus.BAD_REQUEST, ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(InvalidPasswordResetTokenException.class)
+    public ResponseEntity<Object> handleInvalidResetToken(InvalidPasswordResetTokenException ex, WebRequest request) {
+        return respond(ex, HttpStatus.BAD_REQUEST, ex.getMessage(), request);
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
@@ -62,25 +99,6 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         throw ex;
     }
 
-    @ExceptionHandler(InvalidCredentialsException.class)
-    public ResponseEntity<ApiError> handleInvalidCredentials(InvalidCredentialsException ex, HttpServletRequest request) {
-        return build(HttpStatus.UNAUTHORIZED, ex.getMessage(), request);
-    }
-
-    @ExceptionHandler(InvalidCurrentPasswordException.class)
-    public ResponseEntity<ApiError> handleInvalidCurrentPassword(InvalidCurrentPasswordException ex, HttpServletRequest request) {
-        return build(HttpStatus.BAD_REQUEST, ex.getMessage(), request);
-    }
-
-    @ExceptionHandler(InvalidPasswordResetTokenException.class)
-    public ResponseEntity<ApiError> handleInvalidResetToken(InvalidPasswordResetTokenException ex, HttpServletRequest request) {
-        return build(HttpStatus.BAD_REQUEST, ex.getMessage(), request);
-    }
-
-    @ExceptionHandler(DataIntegrityViolationException.class)
-    public ResponseEntity<ApiError> handleDataIntegrity(DataIntegrityViolationException ex, HttpServletRequest request) {
-        // Safety net for race conditions (e.g. concurrent registrations with same email).
-        return build(HttpStatus.CONFLICT, "A conflicting value already exists", request);
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Object> handleUnexpected(Exception ex, WebRequest request) {
         return respond(ex, HttpStatus.INTERNAL_SERVER_ERROR, "An unexpected error occurred", request);

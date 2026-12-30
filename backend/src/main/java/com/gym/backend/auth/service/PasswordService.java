@@ -4,9 +4,7 @@ import com.gym.backend.auth.dto.ChangePasswordRequest;
 import com.gym.backend.auth.dto.ForgotPasswordRequest;
 import com.gym.backend.auth.dto.MessageResponse;
 import com.gym.backend.auth.dto.ResetPasswordRequest;
-import com.gym.backend.auth.exception.InvalidCredentialsException;
-import com.gym.backend.auth.exception.InvalidCurrentPasswordException;
-import com.gym.backend.auth.exception.InvalidPasswordResetTokenException;
+import com.gym.backend.auth.exception.*;
 import com.gym.backend.auth.password.PasswordResetToken;
 import com.gym.backend.auth.password.PasswordResetTokenRepository;
 import com.gym.backend.user.User;
@@ -31,7 +29,6 @@ import org.springframework.transaction.annotation.Transactional;
 public class PasswordService {
 
     private static final Logger log = LoggerFactory.getLogger(PasswordService.class);
-    private static final String GENERIC_FORGOT_RESPONSE = "If the email exists, a password reset link has been generated.";
 
     private final UserRepository userRepository;
     private final PasswordResetTokenRepository passwordResetTokenRepository;
@@ -63,7 +60,7 @@ public class PasswordService {
         }
 
         if (passwordEncoder.matches(request.newPassword(), user.getPasswordHash())) {
-            throw new InvalidCurrentPasswordException();
+            throw new SameNewPasswordException();
         }
 
         user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
@@ -78,23 +75,23 @@ public class PasswordService {
     @Transactional
     public MessageResponse forgotPassword(ForgotPasswordRequest request) {
         String normalizedEmail = normalizeEmail(request.email());
-        userRepository.findByEmail(normalizedEmail).ifPresent(user -> {
-            Instant now = Instant.now();
-            passwordResetTokenRepository.invalidateActiveTokensForUser(user.getId(), now);
+        User user = userRepository.findByEmail(normalizedEmail)
+                .orElseThrow(() -> new EmailNotFoundException());
 
-            String rawToken = generateRawToken();
-            String tokenHash = hashToken(rawToken);
-            PasswordResetToken token = new PasswordResetToken(user, tokenHash, now.plus(resetTokenTtl));
-            passwordResetTokenRepository.save(token);
+        Instant now = Instant.now();
+        passwordResetTokenRepository.invalidateActiveTokensForUser(user.getId(), now);
 
-            String resetLink = buildResetLink(rawToken);
-            // Simulated email delivery: write the single-use link to logs (outbox/log simulation). Never return it in API response.
-            log.info("PASSWORD_RESET_LINK userId={} email={} expiresAt={} link={}",
-                    user.getId(), user.getEmail(), token.getExpiresAt(), resetLink);
-        });
+        String rawToken = generateRawToken();
+        String tokenHash = hashToken(rawToken);
+        PasswordResetToken token = new PasswordResetToken(user, tokenHash, now.plus(resetTokenTtl));
+        passwordResetTokenRepository.save(token);
 
-        // Same response whether or not the email exists.
-        return new MessageResponse(GENERIC_FORGOT_RESPONSE);
+        String resetLink = buildResetLink(rawToken);
+        // Simulated email delivery: write the single-use link to logs (outbox/log simulation). Never return it in API response.
+        log.info("PASSWORD_RESET_LINK userId={} email={} expiresAt={} link={}",
+                user.getId(), user.getEmail(), token.getExpiresAt(), resetLink);
+
+        return new MessageResponse("Reset link was sent successfully");
     }
 
     @Transactional(noRollbackFor = InvalidPasswordResetTokenException.class)
