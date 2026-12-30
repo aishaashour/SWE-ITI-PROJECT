@@ -1,5 +1,10 @@
 package com.gym.backend.common.exception;
 
+import com.gym.backend.auth.exception.DuplicateEmailException;
+import com.gym.backend.auth.exception.InvalidCredentialsException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.ConstraintViolationException;
+import java.time.Instant;
 import java.sql.SQLException;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -55,6 +60,15 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         throw ex;
     }
 
+    @ExceptionHandler(InvalidCredentialsException.class)
+    public ResponseEntity<ApiError> handleInvalidCredentials(InvalidCredentialsException ex, HttpServletRequest request) {
+        return build(HttpStatus.UNAUTHORIZED, ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ApiError> handleDataIntegrity(DataIntegrityViolationException ex, HttpServletRequest request) {
+        // Safety net for race conditions (e.g. concurrent registrations with same email).
+        return build(HttpStatus.CONFLICT, "A conflicting value already exists", request);
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Object> handleUnexpected(Exception ex, WebRequest request) {
         return respond(ex, HttpStatus.INTERNAL_SERVER_ERROR, "An unexpected error occurred", request);
