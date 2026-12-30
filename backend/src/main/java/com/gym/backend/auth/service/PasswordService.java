@@ -4,10 +4,7 @@ import com.gym.backend.auth.dto.ChangePasswordRequest;
 import com.gym.backend.auth.dto.ForgotPasswordRequest;
 import com.gym.backend.auth.dto.MessageResponse;
 import com.gym.backend.auth.dto.ResetPasswordRequest;
-import com.gym.backend.auth.exception.EmailNotFoundException;
-import com.gym.backend.auth.exception.InvalidCredentialsException;
-import com.gym.backend.auth.exception.InvalidCurrentPasswordException;
-import com.gym.backend.auth.exception.InvalidPasswordResetTokenException;
+import com.gym.backend.auth.exception.*;
 import com.gym.backend.auth.password.PasswordResetToken;
 import com.gym.backend.auth.password.PasswordResetTokenRepository;
 import com.gym.backend.user.User;
@@ -63,7 +60,7 @@ public class PasswordService {
         }
 
         if (passwordEncoder.matches(request.newPassword(), user.getPasswordHash())) {
-            throw new InvalidCurrentPasswordException();
+            throw new SameNewPasswordException();
         }
 
         user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
